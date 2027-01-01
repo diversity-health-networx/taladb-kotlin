@@ -7,7 +7,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -206,16 +205,16 @@ class VectorOptionsTest {
             val strict = docs.searchVectors("embedding", query, topK = 10, options = VectorQueryOptions(scoreThreshold = 0.999f))
             assertEquals(listOf("d0"), strict.hits.map { it.document.title })
 
+            // This query points just past d0 towards d1, so no two documents tie.
             val grouped =
                 docs.searchVectors(
                     "embedding",
-                    query,
+                    floatArrayOf(1f, 0.1f),
                     topK = 10,
                     options = VectorQueryOptions(mode = VectorSearchMode.Exact, groupBy = "kind", groupSize = 1),
                 )
-            val kinds = grouped.hits.map { it.document.kind }
-            assertEquals("one hit per kind: $kinds", kinds.toSet().size, kinds.size)
-            assertFalse(kinds.isEmpty())
+            assertEquals("every kind, once each", listOf("a", "b"), grouped.hits.map { it.document.kind })
+            assertEquals("the best hit of each kind", listOf("d0", "d1"), grouped.hits.map { it.document.title })
         }
 
     @Test
